@@ -518,9 +518,10 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
   <header class="tool-head">
     <span class="eyebrow">115 學年度官方學區</span>
     <h2>桃園學區查詢</h2>
-    <p>同一個里的不同鄰，學區可能不一樣。直接輸入門牌地址，就會從桃園市民政局的門牌資料查出你的里和鄰，再對應到國小與國中學區（網頁版另有地圖點選，也可以用里別查）。資料來自桃園市教育局公告的 115 學年度學區一覽表（桃園市 13 區全部），不是舊的開放資料。</p>
+    <p>同一個里的不同鄰，學區可能不一樣。直接輸入門牌地址，就會從桃園市民政局的門牌資料查出你的里和鄰，再對應到國小與國中學區（也可以用地圖點選，或直接選里別查）。資料來自桃園市教育局公告的 115 學年度學區一覽表（桃園市 13 區全部），不是舊的開放資料。</p>
   </header>
 <style>
+  [hidden]{display:none !important;}
   #sMap{height:min(54vh,400px);min-height:280px;border-radius:14px;border:1px solid var(--line);margin:12px 0 8px;z-index:0;}
   .ln-tbl td,.ln-tbl th{white-space:normal !important;text-align:left !important;font-family:inherit !important;vertical-align:top;}
   .ln-tbl td:first-child{white-space:nowrap !important;font-weight:700;}
@@ -1523,8 +1524,16 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
 
   /* 地圖（需要 Leaflet 與 villages.json；沒有就整塊隱藏，下面的手動查詢照常可用） */
   (function initMap(){
-    if(typeof L==='undefined' || typeof fetch==='undefined') return;
-    fetch('villages.json').then(function(r){ if(!r.ok) throw new Error('no villages'); return r.json(); }).then(function(g){
+    if(typeof fetch==='undefined') return;
+    /* Leaflet：標準版頁面已經有就直接用；官網單獨頁面沒有，就從 cdnjs 載入 */
+    function whenLeaflet(cb){
+      if(typeof L!=='undefined'){ cb(); return; }
+      try{
+        var l=document.createElement('link'); l.rel='stylesheet'; l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(l);
+        var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload=function(){ if(typeof L!=='undefined') cb(); }; document.head.appendChild(s);
+      }catch(e){}
+    }
+    fetch('villages.json').then(function(r){ if(!r.ok) throw new Error('no villages'); return r.json(); }).then(function(g){ whenLeaflet(function(){
       var feats=g.features, byKey={}, layers=[];
       feats.forEach(function(f){
         var xs=[],ys=[]; (f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates).forEach(function(poly){ poly[0].forEach(function(p){ xs.push(p[0]); ys.push(p[1]); }); });
@@ -1644,7 +1653,7 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
       T.$('sm_go').addEventListener('click', geocode);
       T.$('sm_q').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); geocode(); } });
       mapApi={highlight:highlight, fit:fit};
-    }).catch(function(){ /* 沒有地圖資料就不顯示地圖 */ });
+    }); }).catch(function(){ /* 沒有地圖資料就不顯示地圖 */ });
   })();
 
   /* 反查：學校 → 學區 */
