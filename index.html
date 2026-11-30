@@ -529,6 +529,7 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
   <div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="sm_q" type="text" placeholder="例如：桃園市中壢區高鐵北路一段" style="flex:1 1 220px;"><button type="button" class="btn btn-ghost" id="sm_go">搜尋地址</button></div>
   <div id="sMap"></div>
   <div class="note" id="sm_msg"></div>
+  <div class="actions" style="margin-top:10px;"><button type="button" class="btn btn-orange" id="sm_jump" hidden>看下面的學區結果 ↓</button></div>
 </div>
 <div class="panel" id="scf">
   <h2>用里別與鄰別查學區</h2>
@@ -1396,6 +1397,7 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
       function pickFeature(f, ll){
         var ok=applyVillage(f.properties.d, f.properties.v);
         if(ll){ if(marker) map.removeLayer(marker); marker=L.marker(ll).addTo(map); }
+        T.$('sm_jump').hidden=!ok;
         msg(ok ? '定位在：<strong>'+esc(f.properties.d)+' '+esc(f.properties.v)+'</strong>。學區結果已更新在下面；地圖看不出鄰別，若該里分屬不同學校，請再輸入鄰別。' : '這個位置的里（'+esc(f.properties.d+f.properties.v)+'）不在 115 學年度學區一覽表內。');
       }
       function highlight(d, li){
@@ -1428,6 +1430,7 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
           })
           .catch(function(){ msg('搜尋失敗，請確認網路，或直接在地圖上點選位置。'); });
       }
+      T.$('sm_jump').addEventListener('click', function(){ try{ T.$('scr').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){ T.$('scr').scrollIntoView(); } });
       T.$('sm_go').addEventListener('click', geocode);
       T.$('sm_q').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); geocode(); } });
       mapApi={highlight:highlight, fit:fit};
