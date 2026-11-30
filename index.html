@@ -528,8 +528,8 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
 </style>
 <div class="panel" id="smp" hidden>
   <h2>在地圖上找里別</h2>
-  <p class="note" style="margin:0 0 10px;">點一下地圖，或搜尋地址，會自動帶出那個位置所屬的行政區與里別，下面的學區結果會一起更新。灰色細線是各里的界線。</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="sm_q" type="text" placeholder="例如：桃園市中壢區高鐵北路一段" style="flex:1 1 220px;"><button type="button" class="btn btn-ghost" id="sm_go">搜尋地址</button></div>
+  <p class="note" style="margin:0 0 10px;">點一下地圖，會自動帶出那個位置所屬的行政區與里別，下面的學區結果會一起更新（灰色細線是各里的界線）。也可以搜尋：輸入「中壢區青埔里」這樣的里名最準；輸入路名或社區名也可以，但地圖資料庫的門牌不齊全，找不到門牌時會只移到路上，請再點一下你的位置。</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="sm_q" type="text" placeholder="路名、社區名，或「中壢區青埔里」" style="flex:1 1 220px;"><button type="button" class="btn btn-ghost" id="sm_go">搜尋地址</button></div>
   <div id="sMap"></div>
   <div class="note" id="sm_msg"></div>
   <div class="actions" style="margin-top:10px;"><button type="button" class="btn btn-orange" id="sm_jump" hidden>看下面的學區結果 ↓</button></div>
@@ -1419,19 +1419,73 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
         var f=featureAt(e.latlng.lat,e.latlng.lng);
         if(!f){ if(marker) map.removeLayer(marker); marker=L.marker(e.latlng).addTo(map); msg('這個位置不在桃園市的里界內。'); }
       });
+      /* 搜尋：①輸入裡有「○○里」就直接用里界比對（最準，不用連網）②地址／地標交給 OpenStreetMap，
+         門牌查不到就退到路名，並且不自動下結論，請使用者在地圖上點選自己的位置 */
+      var DNAMES=['桃園','中壢','平鎮','八德','楊梅','蘆竹','大溪','大園','龜山','龍潭','新屋','觀音','復興'];
+      function parseQ(q){
+        var dm=q.match(/(桃園|中壢|平鎮|八德|楊梅|蘆竹|大溪|大園|龜山|龍潭|新屋|觀音|復興)區/);
+        return {dist: dm?dm[1]+'區':''};
+      }
+      function villageByName(q, dist){
+        var hit=[];
+        feats.forEach(function(f){
+          var nm=f.properties.v; if(q.indexOf(nm)<0) return;
+          if(dist && f.properties.d!==dist) return;
+          hit.push(f);
+        });
+        return hit;
+      }
+      function stripNo(q){
+        var s=q.replace(/[0-9０-９]+[\-－之]?[0-9０-９]*\s*(號|巷|弄|樓|F|f).*$/,'').replace(/\s+$/,'');
+        return s===q?'':s;
+      }
+      var PRECISE={house:1,building:1,amenity:1,shop:1,office:1,tourism:1,leisure:1,craft:1,healthcare:1,historic:1,railway:1,public_transport:1,man_made:1};
+      function nom(q){
+        return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=0&limit=5&countrycodes=tw&accept-language=zh-TW&viewbox=120.85,25.15,121.50,24.55&q='+encodeURIComponent(q)).then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); });
+      }
+      function choose(list, dist){
+        var cands=[];
+        list.forEach(function(a){ var lat=parseFloat(a.lat), lon=parseFloat(a.lon), f=featureAt(lat,lon); if(f) cands.push({a:a,f:f,lat:lat,lon:lon}); });
+        if(!cands.length) return {none:true};
+        if(dist){ var m=cands.filter(function(c){ return c.f.properties.d===dist; }); if(!m.length) return {mismatch:cands[0]}; return {ok:m[0]}; }
+        return {ok:cands[0]};
+      }
+      function showApprox(c, why){
+        map.setView([c.lat,c.lon],17);
+        if(marker) map.removeLayer(marker); marker=L.marker([c.lat,c.lon]).addTo(map);
+        T.$('sm_jump').hidden=true;
+        msg('<strong>'+why+'</strong>已把地圖移到附近（標記位置落在 '+esc(c.f.properties.d+c.f.properties.v)+'，<strong>不一定是你的房子所在的里</strong>）。請看地圖上的里界，直接點一下你要查的位置。');
+      }
       function geocode(){
-        var q=T.val('sm_q').trim(); if(!q){ msg('請先輸入地址或地標。'); return; }
+        var q=T.val('sm_q').trim(); if(!q){ msg('請先輸入地址、地標或「○○區○○里」。'); return; }
+        var P=parseQ(q);
+        /* ① 輸入裡有里名 */
+        var vh=villageByName(q, P.dist);
+        if(vh.length===1){
+          var f=vh[0]; pickFeature(f,null); fit(f.properties.d, f.properties.v.replace(/里$/,'')); return;
+        }
+        if(vh.length>1){
+          msg('「'+esc(q)+'」符合多個里：'+vh.map(function(f){ return esc(f.properties.d+f.properties.v); }).join('、')+'。請在前面加上行政區（例如「中壢區青埔里」）。'); return;
+        }
         msg('搜尋中…');
-        fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=tw&accept-language=zh-TW&viewbox=120.85,25.15,121.50,24.55&q='+encodeURIComponent(q))
-          .then(function(r){ return r.json(); })
-          .then(function(a){
-            if(!a.length){ msg('找不到這個地址，試著改成路名或地標，或直接在地圖上點選。'); return; }
-            var lat=parseFloat(a[0].lat), lon=parseFloat(a[0].lon), f=featureAt(lat,lon);
-            map.setView([lat,lon],16);
-            if(f){ pickFeature(f,[lat,lon]); }
-            else { if(marker) map.removeLayer(marker); marker=L.marker([lat,lon]).addTo(map); msg('搜尋到的位置不在桃園市的里界內：'+esc(a[0].display_name.slice(0,40))+'…'); }
-          })
-          .catch(function(){ msg('搜尋失敗，請確認網路，或直接在地圖上點選位置。'); });
+        var approx=false;
+        nom(q).then(function(a){
+          if(a.length) return a;
+          var s=stripNo(q);
+          if(s){ approx=true; return new Promise(function(res){ setTimeout(res,1100); }).then(function(){ return nom(s); }); }
+          return a;
+        }).then(function(a){
+          if(!a.length){ msg('找不到「'+esc(q)+'」。OpenStreetMap 沒有收錄很多門牌號碼：請改輸入<strong>路名</strong>、<strong>社區／大樓名稱</strong>，或直接輸入<strong>「行政區＋里名」</strong>（例如「中壢區青埔里」），也可以直接在地圖上點選。'); return; }
+          var c=choose(a, P.dist);
+          if(c.none){ msg('搜尋到的位置不在桃園市的里界內（'+esc(a[0].display_name.slice(0,30))+'…），請加上行政區再搜尋一次，或直接在地圖上點選。'); return; }
+          if(c.mismatch){ msg('搜尋結果落在'+esc(c.mismatch.f.properties.d)+'，和你輸入的'+esc(P.dist)+'不一致，可能找錯地方了。請改輸入路名或社區名稱，或直接在地圖上點選。'); showApprox(c.mismatch, ''); return; }
+          var r=c.ok, rm=q.replace(/^.*?[市縣]/,'').replace(/^[^路街大道]*區/,'').match(/[^\d０-９]{1,8}?(路|街|大道)(?:[一二三四五六七八九十]+段)?/), road=rm?rm[0]:'';
+          var roadOk = !road || (r.a.display_name||'').indexOf(road.replace(/[一二三四五六七八九十]+段$/,''))>-1;
+          var precise = !approx && roadOk && (PRECISE[r.a.category] || r.a.addresstype==='house' || r.a.addresstype==='building');
+          if(!roadOk && !approx){ showApprox(r, '搜尋結果（'+esc((r.a.display_name||'').slice(0,20))+'…）和你輸入的路名對不起來，可能找錯地方。'); return; }
+          if(precise){ map.setView([r.lat,r.lon],17); pickFeature(r.f,[r.lat,r.lon]); }
+          else showApprox(r, approx ? '只找到路名，沒有這個門牌號碼（OpenStreetMap 收錄的門牌不完整）。' : '搜尋到的是一個範圍或路段，不是精確的點。');
+        }).catch(function(){ msg('搜尋服務暫時連不上（OpenStreetMap 可能忙碌）。請稍後再試，或直接輸入「行政區＋里名」、在地圖上點選。'); });
       }
       T.$('sm_jump').addEventListener('click', function(){ try{ T.$('scr').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){ T.$('scr').scrollIntoView(); } });
       T.$('sm_go').addEventListener('click', geocode);
