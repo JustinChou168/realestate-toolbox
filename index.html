@@ -518,7 +518,7 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
   <header class="tool-head">
     <span class="eyebrow">115 學年度官方學區</span>
     <h2>桃園學區查詢</h2>
-    <p>同一個里的不同鄰，學區可能不一樣。選行政區與里別就能查到對應的國小與國中（網頁版還可以在地圖上點位置、或輸入地址，自動帶出里別）。資料來自桃園市教育局公告的 115 學年度學區一覽表（桃園市 13 區全部），不是舊的開放資料。</p>
+    <p>同一個里的不同鄰，學區可能不一樣。直接輸入門牌地址，就會從桃園市民政局的門牌資料查出你的里和鄰，再對應到國小與國中學區（網頁版另有地圖點選，也可以用里別查）。資料來自桃園市教育局公告的 115 學年度學區一覽表（桃園市 13 區全部），不是舊的開放資料。</p>
   </header>
 <style>
   #sMap{height:min(54vh,400px);min-height:280px;border-radius:14px;border:1px solid var(--line);margin:12px 0 8px;z-index:0;}
@@ -526,22 +526,37 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
   .ln-tbl td:first-child{white-space:nowrap !important;font-weight:700;}
   .ln-tbl{min-width:0 !important;}
 </style>
-<div class="panel" id="smp" hidden>
-  <h2>在地圖上找里別</h2>
-  <p class="note" style="margin:0 0 10px;">點一下地圖，會自動帶出那個位置所屬的行政區與里別，下面的學區結果會一起更新（灰色細線是各里的界線）。也可以搜尋：輸入「中壢區青埔里」這樣的里名最準；輸入路名或社區名也可以，但地圖資料庫的門牌不齊全，找不到門牌時會只移到路上，請再點一下你的位置。</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="sm_q" type="text" placeholder="路名、社區名，或「中壢區青埔里」" style="flex:1 1 220px;"><button type="button" class="btn btn-ghost" id="sm_go">搜尋地址</button></div>
-  <div id="sMap"></div>
-  <div class="note" id="sm_msg"></div>
-  <div class="actions" style="margin-top:10px;"><button type="button" class="btn btn-orange" id="sm_jump" hidden>看下面的學區結果 ↓</button></div>
-</div>
-<div class="panel" id="scf">
-  <h2>用里別與鄰別查學區</h2>
-  <div class="fields">
-    <div class="field"><label for="s_dist">行政區</label><select id="s_dist"></select></div>
-    <div class="field"><label for="s_li">里別<span class="hint">看戶籍謄本、房屋稅單或水電帳單上的「○○里」</span></label><select id="s_li"></select></div>
-    <div class="field"><label for="s_lin">鄰別<span class="hint">選填；有些里的學區要看鄰別（地圖無法判斷鄰，請看門牌或戶籍）</span></label><div class="unit-wrap"><input id="s_lin" type="number" inputmode="numeric" min="1" max="60" step="1" placeholder="例如 12"><span class="unit">鄰</span></div></div>
+<div class="panel" id="sfind">
+  <div class="tt-tabs" id="s_modes" role="tablist" style="margin-bottom:14px;">
+    <button type="button" class="tt-tab" role="tab" data-mode="addr" aria-selected="true">輸入地址查</button>
+    <button type="button" class="tt-tab" role="tab" data-mode="map" aria-selected="false" id="s_modemap" hidden>用地圖點選</button>
+    <button type="button" class="tt-tab" role="tab" data-mode="li" aria-selected="false">用里別查</button>
   </div>
-  <div style="margin-top:12px;" id="s_chipbox"><span class="note"><strong>青埔周邊常查的里別：</strong></span> <span id="s_chips"></span></div>
+  <div id="m_addr">
+    <h2>輸入門牌地址，直接查學區</h2>
+    <p class="note" style="margin:0 0 10px;">輸入完整地址，會從桃園市民政局的門牌資料查出這個門牌所在的<strong>里和鄰</strong>，再對應到國小、國中學區。不用先知道自己是哪個里。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="a_q" type="text" placeholder="例如：桃園市中壢區高鐵南路二段356號" autocomplete="off" style="flex:1 1 240px;"><button type="button" class="btn btn-orange" id="a_go">查學區</button></div>
+    <div class="note" id="a_msg" style="margin-top:10px;line-height:1.8;"></div>
+    <div id="a_cands" style="margin-top:6px;"></div>
+    <div style="margin-top:10px;"><span class="note">試試看：</span> <button type="button" class="tt-tab" data-ex="桃園市中壢區環北路398號" style="min-height:34px;padding:5px 11px;margin:2px 4px 2px 0;font-size:.85rem;">環北路398號</button><button type="button" class="tt-tab" data-ex="桃園市中壢區高鐵南路二段356號" style="min-height:34px;padding:5px 11px;margin:2px 4px 2px 0;font-size:.85rem;">高鐵南路二段356號</button><button type="button" class="tt-tab" data-ex="桃園市大園區中正東路三段2號" style="min-height:34px;padding:5px 11px;margin:2px 4px 2px 0;font-size:.85rem;">中正東路三段2號</button></div>
+  </div>
+  <div id="m_map" hidden>
+    <h2>在地圖上點選位置</h2>
+    <p class="note" style="margin:0 0 10px;">點一下地圖，會自動帶出那個位置所屬的行政區與里別，下面的學區結果會一起更新（灰色細線是各里的界線）。地圖只能判斷「里」；若該里分屬不同學校，請再輸入鄰別。找社區或地標可以用下面的搜尋（門牌請改用「輸入地址查」）。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="sm_q" type="text" placeholder="社區名、地標，或「中壢區青埔里」" style="flex:1 1 220px;"><button type="button" class="btn btn-ghost" id="sm_go">搜尋</button></div>
+    <div id="sMap"></div>
+    <div class="note" id="sm_msg"></div>
+    <div class="actions" style="margin-top:10px;"><button type="button" class="btn btn-orange" id="sm_jump" hidden>看下面的學區結果 ↓</button></div>
+  </div>
+  <div id="m_li" hidden>
+    <h2>用里別與鄰別查學區</h2>
+    <div class="fields">
+      <div class="field"><label for="s_dist">行政區</label><select id="s_dist"></select></div>
+      <div class="field"><label for="s_li">里別<span class="hint">看戶籍謄本、房屋稅單或水電帳單上的「○○里」</span></label><select id="s_li"></select></div>
+      <div class="field"><label for="s_lin">鄰別<span class="hint">選填；有些里的學區要看鄰別</span></label><div class="unit-wrap"><input id="s_lin" type="number" inputmode="numeric" min="1" max="60" step="1" placeholder="例如 12"><span class="unit">鄰</span></div></div>
+    </div>
+    <div style="margin-top:12px;" id="s_chipbox"><span class="note"><strong>青埔周邊常查的里別：</strong></span> <span id="s_chips"></span></div>
+  </div>
 </div>
 <div id="scr"></div>
 <div class="panel" id="scf2">
@@ -553,7 +568,7 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
   </div>
   <div id="vr" style="margin-top:14px;"></div>
 </div>
-  <div class="disclaimer">資料來源：桃園市政府教育局 115 學年度國民中小學學區一覽表（桃園、中壢、平鎮、八德、楊梅、蘆竹、大溪、大園、龜山、龍潭、新屋、觀音、復興，共 13 區，2026 年 11 月自教育局網站取得）；里界來自內政部國土測繪中心「村里界圖」（115 年 11 月 26 日版）。國小學區適用 108.09.02 至 109.09.01 出生的兒童，國中適用 102.09.02 至 103.09.01 出生的兒童，其他出生期間的學童、之後學年度的學區會調整，以教育局當年度公告為準。學區依「戶籍所在的里鄰」劃分，部分里鄰須依門牌核對；地圖只能判斷「里」，無法判斷「鄰」，同一個里若分屬不同學校，請以戶籍謄本或門牌上的鄰別為準。自由學區、跨區就讀與入學規定，請洽教育局（03-3322101）或學校。本工具整理公開資料，不構成入學保證。</div>
+  <div class="disclaimer">資料來源：桃園市政府教育局 115 學年度國民中小學學區一覽表（桃園、中壢、平鎮、八德、楊梅、蘆竹、大溪、大園、龜山、龍潭、新屋、觀音、復興，共 13 區，2026 年 11 月自教育局網站取得）；里界來自內政部國土測繪中心「村里界圖」（115 年 11 月 26 日版）；門牌所屬的里與鄰來自桃園市政府民政局「門牌位置坐標資料」（115 年 10 月版），新編或剛改編的門牌可能還沒收錄。國小學區適用 108.09.02 至 109.09.01 出生的兒童，國中適用 102.09.02 至 103.09.01 出生的兒童，其他出生期間的學童、之後學年度的學區會調整，以教育局當年度公告為準。學區依「戶籍所在的里鄰」劃分，部分里鄰須依門牌核對；用地圖點選只能判斷「里」，無法判斷「鄰」；用門牌地址查會同時帶出鄰，但仍請以戶籍謄本或房屋稅單上的里鄰為準，尤其是靠近里界、鄰界的門牌。自由學區、跨區就讀與入學規定，請洽教育局（03-3322101）或學校。本工具整理公開資料，不構成入學保證。</div>
 </section>
 <section class="tool" id="tool-poi" data-tool="poi" hidden>
   <header class="tool-head">
@@ -1368,6 +1383,144 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
     return true;
   }
 
+
+  /* 分頁：輸入地址查／用地圖點選／用里別查 */
+  function setMode(m){
+    ['addr','map','li'].forEach(function(k){ var el=T.$('m_'+k); if(el) el.hidden=(k!==m); });
+    [].forEach.call(document.querySelectorAll('#s_modes [data-mode]'),function(b){ b.setAttribute('aria-selected', b.getAttribute('data-mode')===m?'true':'false'); });
+    if(m==='map' && mapApi && window.__schoolMap){ setTimeout(function(){ try{ window.__schoolMap.invalidateSize(); }catch(e){} mapApi.fit(T.val('s_dist'),T.val('s_li')); },60); }
+  }
+  T.$('s_modes').addEventListener('click',function(e){ var b=e.target.closest?e.target.closest('[data-mode]'):null; if(b) setMode(b.getAttribute('data-mode')); });
+
+  /* 門牌 → 里、鄰（doorplate.json：桃園市民政局門牌位置坐標資料整理成的索引） */
+  var DOOR=null, ROADS={}, DOORWAIT=false;
+  var CNUM=['','一','二','三','四','五','六','七','八','九','十'];
+  function toCn(n){ n=parseInt(n,10); if(n<=10) return CNUM[n]; if(n<20) return '十'+CNUM[n-10]; return String(n); }
+  function fw(s){ return String(s).replace(/[０-９]/g,function(c){ return String.fromCharCode(c.charCodeAt(0)-65248); }).replace(/[－–—]/g,'-').replace(/[\s　]+/g,''); }
+  function amsg(h){ T.$('a_msg').innerHTML=h||''; }
+  function acands(h){ T.$('a_cands').innerHTML=h||''; }
+  function btn(label, attrs){ return '<button type="button" class="tt-tab" '+attrs+' style="min-height:38px;padding:7px 13px;margin:3px 6px 3px 0;font-size:.9rem;">'+label+'</button>'; }
+  function loadDoor(){
+    if(typeof fetch==='undefined'){ doorFail(); return; }
+    fetch('doorplate.json').then(function(r){ if(!r.ok) throw new Error('no door'); return r.json(); }).then(function(j){
+      DOOR=j;
+      Object.keys(j.s).forEach(function(k){
+        var p=k.split('|'), d=p[0], ra=p[1], mm=ra.match(/^(.*?)(?:\((.*)\))?$/), road=mm[1];
+        (ROADS[d]=ROADS[d]||{}); (ROADS[d][road]=ROADS[d][road]||[]).push({lane:p[2],aly:p[3],area:mm[2]||'',o:j.s[k].o||null,e:j.s[k].e||null});
+      });
+      T.$('a_go').disabled=false;
+      if(DOORWAIT){ DOORWAIT=false; addrSearch(); }
+    }).catch(doorFail);
+  }
+  function doorFail(){
+    /* 沒有門牌資料（例如離線版）：隱藏這個分頁，改用其他查法 */
+    var b=document.querySelector('#s_modes [data-mode="addr"]'); if(b) b.hidden=true;
+    setMode('li');
+  }
+
+  function parseAddr(raw){
+    var s=fw(raw).replace(/^\d{3,6}/,'').replace(/桃園市|桃園縣/g,'');
+    var dist='', dm=s.match(/(桃園|中壢|平鎮|八德|楊梅|蘆竹|大溪|大園|龜山|龍潭|新屋|觀音|復興)區/);
+    if(dm){ dist=dm[1]+'區'; s=s.replace(dm[0],''); }
+    s=s.replace(/^[^路街道\d]{1,4}里(\d+鄰)?/,'').replace(/^\d+鄰/,'');
+    s=s.replace(/(\d+)段/,function(m,a){ return toCn(a)+'段'; });
+    var m=s.match(/^(.+?(?:路|街|大道))((?:[一二三四五六七八九十]+段)?)(?:(\d+)巷)?(?:(\d+)弄)?(?:(\d+)(?:[之\-](\d+))?號?)?/);
+    if(!m) return null;
+    return {dist:dist, stem:m[1], seg:m[2], road:m[1]+m[2], lane:m[3]?m[3]+'巷':'', aly:m[4]?m[4]+'弄':'', no:m[5]?parseInt(m[5],10):null};
+  }
+  /* 在一條奇數或偶數序列（每 4 個一組：起點號,里idx,鄰,最後已知號）裡找號碼 */
+  function runFind(arr, n){
+    if(!arr) return null;
+    var k=-1; for(var i=0;i<arr.length;i+=4){ if(arr[i]<=n) k=i; else break; }
+    if(k<0) return {st:'edge', c:[{v:arr[1],ln:arr[2]}], note:'號碼比資料裡最小的還小（'+arr[0]+' 號）'};
+    if(n<=arr[k+3]) return {st:'exact', c:[{v:arr[k+1],ln:arr[k+2]}]};
+    if(k+4>=arr.length) return {st:'edge', c:[{v:arr[k+1],ln:arr[k+2]}], note:'號碼比資料裡最大的還大（'+arr[k+3]+' 號）'};
+    var a={v:arr[k+1],ln:arr[k+2]}, b={v:arr[k+5],ln:arr[k+6]};
+    return {st:'gap', c:(a.v===b.v&&a.ln===b.ln)?[a]:[a,b], note:'這個號碼介於資料裡的 '+arr[k+3]+' 號和 '+arr[k+4]+' 號之間'};
+  }
+  function villLabel(c){ var v=DOOR.v[c.v]; return {d:v[0], li:v[1].replace(/里$/,''), ln:c.ln}; }
+  function candBtn(c){ var q=villLabel(c); return btn(esc(q.d)+' '+esc(q.li)+'里'+(q.ln?' 第 '+q.ln+' 鄰':''), 'data-pd="'+esc(q.d)+'" data-pl="'+esc(q.li)+'" data-pn="'+q.ln+'"'); }
+  function applyAddress(d, li, ln){
+    T.$('s_dist').value=d; fillLi(li); T.$('s_li').value=li; T.$('s_lin').value=ln? String(ln):''; render();
+  }
+  function uniqC(arr){ var m={}, out=[]; arr.forEach(function(c){ var k=c.v+'|'+c.ln; if(!m[k]){ m[k]=1; out.push(c); } }); return out; }
+  function addrSearch(){
+    var q=T.val('a_q').trim(); acands('');
+    if(!q){ amsg('請輸入地址，例如「桃園市中壢區高鐵南路二段356號」。'); return; }
+    if(!DOOR){ amsg('地址資料載入中…載入完會自動查詢。'); DOORWAIT=true; return; }
+    var P=parseAddr(q);
+    if(!P){
+      /* 不像門牌：看看是不是「○○區○○里」 */
+      var hit=[]; DISTS.forEach(function(d){ liList(d).forEach(function(li){ if(q.indexOf(li+'里')>-1 && (!/區/.test(q) || q.indexOf(d)>-1)) hit.push({d:d,li:li}); }); });
+      if(hit.length===1){ applyAddress(hit[0].d,hit[0].li,0); amsg('看起來是里名：已查 <strong>'+esc(hit[0].d+' '+hit[0].li)+'里</strong>。若要知道鄰別，請輸入完整門牌地址。'); return; }
+      if(hit.length>1){ amsg('符合多個里，請點選：'); acands(hit.map(function(h){ return btn(esc(h.d+' '+h.li)+'里','data-pd="'+esc(h.d)+'" data-pl="'+esc(h.li)+'" data-pn="0"'); }).join('')); return; }
+      amsg('看不出這是門牌地址。請輸入「路／街名＋門牌號碼」，例如「中壢區環北路398號」；如果只知道社區或地標，請改用上面的<strong>「用地圖點選」</strong>搜尋，或「用里別查」。'); return;
+    }
+    var dists = P.dist ? [P.dist] : DISTS, found=[];
+    dists.forEach(function(d){
+      var tab=ROADS[d]||{}, names=[];
+      if(tab[P.road]) names=[P.road];
+      else if(!P.seg){ names=Object.keys(tab).filter(function(r){ return r.indexOf(P.stem)===0 && /^[一二三四五六七八九十]+段$/.test(r.slice(P.stem.length)); }); }
+      names.forEach(function(r){ found.push({d:d, road:r, ents:tab[r]}); });
+    });
+    if(!found.length){
+      /* 找不到路名：列出相近的路名 */
+      var near=[]; dists.forEach(function(d){ Object.keys(ROADS[d]||{}).forEach(function(r){ if(P.stem.length>=2 && r.indexOf(P.stem.slice(0,2))>-1) near.push({d:d,r:r}); }); });
+      near.sort(function(a,b){ return ((b.r.indexOf(P.stem)>-1)-(a.r.indexOf(P.stem)>-1)) || (a.r.length-b.r.length); });
+      amsg('門牌資料裡找不到「'+esc(P.road)+'」'+(P.dist?'（'+esc(P.dist)+'）':'')+'。'+(near.length?'你是不是要找：':'請確認路名有沒有打錯，或加上行政區。'));
+      acands(near.slice(0,8).map(function(n){ return btn(esc(n.d+n.r),'data-ex="'+esc(n.d+n.r+(P.no?P.no+'號':''))+'"'); }).join(''));
+      return;
+    }
+    if(P.no===null){
+      /* 只有路名：列出這條路經過的里 */
+      var seen={}, list=[];
+      found.forEach(function(f){ f.ents.forEach(function(e){ if(e.lane||e.aly) return; [e.o,e.e].forEach(function(arr){ if(!arr) return; for(var i=0;i<arr.length;i+=4){ var key=f.d+'|'+arr[i+1]; if(!seen[key]){ seen[key]=1; list.push({v:arr[i+1]}); } } }); }); });
+      amsg('「'+esc(found[0].road)+'」沒有輸入門牌號碼。這條路經過下列的里，點選你要查的（想知道鄰別，請輸入完整門牌）：');
+      acands(list.slice(0,24).map(function(c){ var v=DOOR.v[c.v]; return btn(esc(v[0]+' '+v[1]),'data-pd="'+esc(v[0])+'" data-pl="'+esc(v[1].replace(/里$/,''))+'" data-pn="0"'); }).join(''));
+      return;
+    }
+    /* 有門牌號碼：逐一比對（同一條路可能分好幾段、好幾個區） */
+    var hits=[], laneMiss=false;
+    found.forEach(function(f){
+      var ents=f.ents.filter(function(e){ return e.lane===P.lane && e.aly===P.aly; });
+      if(!ents.length){ laneMiss=true; return; }
+      ents.forEach(function(e){ var r=runFind(P.no%2? e.o : e.e, P.no); if(r) hits.push({d:f.d, road:f.road, r:r}); });
+    });
+    if(!hits.length){
+      amsg('「'+esc(found[0].road+P.lane+P.aly)+'」'+(laneMiss?'在資料裡沒有這個巷弄，':'')+'找不到 '+P.no+' 號（'+(P.no%2?'單':'雙')+'號）。請確認巷、弄、號碼有沒有打錯。'); return;
+    }
+    var exact=hits.filter(function(h){ return h.r.st==='exact'; });
+    var label='桃園市'+hits[0].d+hits[0].road+P.lane+P.aly+P.no+'號';
+    if(exact.length){
+      var cs=uniqC([].concat.apply([],exact.map(function(h){ return h.r.c; })));
+      if(cs.length===1){
+        var q1=villLabel(cs[0]);
+        applyAddress(q1.d,q1.li,q1.ln);
+        amsg('✓ <strong>'+esc(label)+'</strong><br>→ <strong>'+esc(q1.d+' '+q1.li)+'里'+(q1.ln?' 第 '+q1.ln+' 鄰':'')+'</strong>（桃園市民政局門牌資料）。學區結果在下面。'+(found.length>1?'<br><span class="note">這條路有多段同名，我挑了號碼對得上的那一段。</span>':''));
+        return;
+      }
+      amsg('<strong>'+esc(P.road+P.lane+P.aly+P.no+'號')+'</strong> 在多個地方都有（不同行政區或路段），請點選你要查的：');
+      acands(cs.map(function(c){ return candBtn(c); }).join(''));
+      return;
+    }
+    /* 沒有精準命中：這個號碼不在資料裡，列出可能的里鄰 */
+    var all=uniqC([].concat.apply([],hits.map(function(h){ return h.r.c; })));
+    amsg('<strong>'+esc(label)+'</strong> 不在門牌資料裡（可能是新編門牌，或號碼有誤）。'+esc(hits[0].r.note||'')+'。可能是下面其中一個，請點選，並用戶籍謄本或房屋稅單確認：');
+    acands(all.map(function(c){ return candBtn(c); }).join(''));
+  }
+  T.$('a_go').addEventListener('click', addrSearch);
+  T.$('a_q').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); addrSearch(); } });
+  T.$('m_addr').addEventListener('click', function(e){
+    var ex=e.target.closest?e.target.closest('[data-ex]'):null;
+    if(ex){ T.$('a_q').value=ex.getAttribute('data-ex'); addrSearch(); return; }
+    var b=e.target.closest?e.target.closest('[data-pd]'):null; if(!b) return;
+    var d=b.getAttribute('data-pd'), li=b.getAttribute('data-pl'), ln=parseInt(b.getAttribute('data-pn'),10)||0;
+    applyAddress(d,li,ln); amsg('已查：<strong>'+esc(d+' '+li)+'里'+(ln?' 第 '+ln+' 鄰':'')+'</strong>。學區結果在下面。'); acands('');
+  });
+  T.$('a_go').disabled=true;
+  setMode('addr');
+  loadDoor();
+
   /* 地圖（需要 Leaflet 與 villages.json；沒有就整塊隱藏，下面的手動查詢照常可用） */
   (function initMap(){
     if(typeof L==='undefined' || typeof fetch==='undefined') return;
@@ -1385,7 +1538,7 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
         for(var i=0;i<feats.length;i++){ var f=feats[i], b=f._b; if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3]) continue; if(inPoly(pt, f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates)) return f; }
         return null;
       }
-      T.$('smp').hidden=false;
+      T.$('s_modemap').hidden=false;
       var map=L.map('sMap',{preferCanvas:true}).setView([25.0137,121.2141],12);
       window.__schoolMap=map;
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap 貢獻者；里界：內政部國土測繪中心'}).addTo(map);
@@ -1491,7 +1644,6 @@ table.tbl tr.hl td{background:var(--surface-navy);font-weight:700;}
       T.$('sm_go').addEventListener('click', geocode);
       T.$('sm_q').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); geocode(); } });
       mapApi={highlight:highlight, fit:fit};
-      fit(selected.d, selected.li);
     }).catch(function(){ /* 沒有地圖資料就不顯示地圖 */ });
   })();
 
