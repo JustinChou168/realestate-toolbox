@@ -68,6 +68,9 @@ h1,h2,h3{margin:0;text-wrap:balance;}
 .app-foot a{color:#fff;font-weight:700;}
 .app-foot .tel{user-select:all;}
 
+/* 讓 hidden 屬性一定生效（.btn 之類設了 display 會蓋掉它） */
+[hidden]{display:none !important;}
+
 /* 房產工具箱共用樣式：沿用 style.css 的色彩變數，淺色／深色模式自動跟隨 */
 .tool-page{padding:28px 0 64px;}
 .tool-page .breadcrumb{margin-bottom:14px;font-size:.9rem;}
